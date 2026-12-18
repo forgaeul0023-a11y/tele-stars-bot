@@ -23,13 +23,13 @@ def load_products():
 
 PRODUCTS = load_products()
 
-def save_order(chat_id: int, item_id: str):
+async def save_order(chat_id: int, item_id: str):
     try:
         with open("orders.json", "a", encoding="utf-8") as f:
             f.write(json.dumps({"c": chat_id, "i": item_id, "t": int(time.time())}) + "\n")
     except Exception:
         pass
-    asyncio.create_task(bot.send_message(ADMIN_ID, f"🧾 {chat_id} / {item_id}"))
+    await bot.send_message(ADMIN_ID, f"🧾 {chat_id} / {item_id}")
 
 async def send_product_invoice(chat_id: int, item_id: str, product: dict):
     pay_builder = InlineKeyboardBuilder()
@@ -52,7 +52,7 @@ async def start_handler(message: types.Message, command: CommandObject):
     if command.args and command.args in PRODUCTS:
         item_id = command.args
         product = PRODUCTS[item_id]
-        asyncio.create_task(send_product_invoice(message.chat.id, item_id, product))
+        await send_product_invoice(message.chat.id, item_id, product)
     else:
         await bot.send_message(
             chat_id=message.chat.id,
@@ -94,7 +94,7 @@ async def success_handler(message: types.Message):
         await message.answer("Payment successful, but product not found.")
         return
 
-    save_order(message.chat.id, bought_item_id)
+    await save_order(message.chat.id, bought_item_id)
 
     await message.answer(
         f"🎉 **Payment for [{product['title']}] completed!**\n"
@@ -192,7 +192,11 @@ async def health(request):
     return web.Response(text="ok")
 
 async def on_startup(bot: Bot):
-    await bot.set_webhook(f"{WEBHOOK_BASE}{WEBHOOK_PATH}")
+    await bot.set_webhook(
+        f"{WEBHOOK_BASE}{WEBHOOK_PATH}",
+        max_connections=10,
+        drop_pending_updates=True
+    )
 
 def main():
     dp.startup.register(on_startup)
