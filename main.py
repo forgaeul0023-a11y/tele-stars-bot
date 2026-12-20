@@ -9,7 +9,8 @@ from aiogram.webhook.aiohttp_server import SimpleRequestHandler, setup_applicati
 from aiohttp import web
 
 BOT_TOKEN = os.getenv("BOT_TOKEN")
-ADMIN_ID = int(os.getenv("ADMIN_ID"))
+ADMIN_IDS = [int(x.strip()) for x in os.getenv("ADMIN_ID").split(",")]
+ADMIN_ID = ADMIN_IDS[0]
 WEBHOOK_BASE = os.getenv("WEBHOOK_BASE")
 WEBHOOK_PATH = "/webhook"
 PORT = int(os.getenv("PORT", 10000))
@@ -170,7 +171,7 @@ async def resend_handler(message: types.Message):
             protect_content=True
         )
 
-@dp.message(F.document, F.from_user.id == ADMIN_ID)
+@dp.message(F.document, F.from_user.id.in_(ADMIN_IDS))
 async def get_document_id(message: types.Message):
     d = message.document
     await message.answer(
@@ -179,7 +180,7 @@ async def get_document_id(message: types.Message):
         f"{d.file_id}"
     )
 
-@dp.message(F.video, F.from_user.id == ADMIN_ID)
+@dp.message(F.video, F.from_user.id.in_(ADMIN_IDS))
 async def get_video_id(message: types.Message):
     v = message.video
     await message.answer(
